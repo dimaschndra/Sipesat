@@ -1,0 +1,1 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><title>Halaman tidak ditemukan</title><link rel="stylesheet" href="<?= BASE_URL ?>/assets/style.css"><body class="error-page"><h1>404</h1><p>Halaman yang Anda cari tidak tersedia.</p><a class="btn primary" href="<?= BASE_URL ?>/">Kembali ke dashboard</a></body></html>
