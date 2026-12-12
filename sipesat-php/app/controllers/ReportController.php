@@ -76,12 +76,11 @@ class ReportController extends Controller {
             'photo' => $photo,
         ]);
 
-        $this->flash("Laporan berhasil dikirim! Nomor Tiket Anda: {$code} (Status: Menunggu Verifikasi).", 'success');
-        $this->redirect('/cek-status?code=' . urlencode($code));
+        $this->flash("Laporan berhasil dibuat! Kode Laporan Anda: {$code} (Status: Menunggu Verifikasi).", 'success');
+        $this->redirect('/');
     }
 
     public function track(): void {
-        $this->requireLogin();
         $code = trim($_GET['code'] ?? '');
         $report = null;
         $history = [];

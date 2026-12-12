@@ -70,7 +70,6 @@ class WasteController extends Controller {
     }
 
     public function exportCsv(): void {
-        $this->requireLogin();
         $records = (new WasteGeneration())->all();
 
         header('Content-Type: text/csv; charset=utf-8');

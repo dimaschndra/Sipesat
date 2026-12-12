@@ -1,20 +1,44 @@
-<?php require __DIR__ . '/../layouts/app.php'; ?>
+<?php
+$isLoggedIn = !empty($_SESSION['user']);
+if ($isLoggedIn) {
+    require __DIR__ . '/../layouts/app.php';
+} else {
+    require __DIR__ . '/../layouts/header.php';
+?>
+<div class="landing-page">
+    <header class="landing-nav">
+        <div class="landing-nav-inner">
+            <a class="landing-brand" href="<?= BASE_URL ?>/">
+                <span class="brand-icon">♻</span>
+                <span>SIPESAT <small>DLH Kota Bandar Lampung</small></span>
+            </a>
+            <nav class="landing-links">
+                <a href="<?= BASE_URL ?>/">Beranda</a>
+                <a href="<?= BASE_URL ?>/cek-status" style="color:var(--green);font-weight:700;">Lacak Progres Laporan</a>
+                <a class="btn light" href="<?= BASE_URL ?>/login" style="min-height:40px;padding:8px 16px;">Masuk</a>
+                <a class="btn primary" href="<?= BASE_URL ?>/register" style="min-height:40px;padding:8px 16px;">Daftar &amp; Lapor</a>
+            </nav>
+        </div>
+    </header>
+    <div class="landing-container" style="padding:32px 24px 54px;">
+<?php } ?>
+
 <div class="form-center-wrap">
     <div class="panel form-panel" style="text-align:center;">
         <div class="panel-head" style="justify-content:center;text-align:center;flex-direction:column;">
-            <h3>Cek Status Laporan (Pelacakan Tiket)</h3>
-            <p>Masukkan Nomor Tiket unik (contoh: <code>TKT-2026-001</code>) untuk memantau timeline progres secara real-time.</p>
+            <h3>Lacak Progres Penanganan Laporan</h3>
+            <p>Masukkan Kode Laporan Anda (contoh: <code>TKT-2026-001</code>) untuk memantau status dan riwayat penanganan sampah secara real-time.</p>
         </div>
         <form method="get" action="<?= BASE_URL ?>/cek-status" class="inline-form">
-            <input name="code" value="<?= htmlspecialchars($code) ?>" placeholder="Masukkan Nomor Tiket (contoh: TKT-2026-001)" required>
-            <button type="submit" class="btn primary" style="min-width:170px;">Lacak Status →</button>
+            <input name="code" value="<?= htmlspecialchars($code) ?>" placeholder="Masukkan Kode Laporan (contoh: TKT-2026-001)" required>
+            <button type="submit" class="btn primary" style="min-width:170px;">Lacak Progres →</button>
         </form>
     </div>
 </div>
 
 <?php if ($code !== '' && !$report): ?>
     <div class="panel">
-        <p class="empty">Nomor tiket <b><?= htmlspecialchars($code) ?></b> tidak ditemukan. Pastikan format nomor tiket benar (contoh: <code>TKT-2026-001</code>).</p>
+        <p class="empty">Kode laporan <b><?= htmlspecialchars($code) ?></b> tidak ditemukan. Pastikan format kode laporan benar (contoh: <code>TKT-2026-001</code>).</p>
     </div>
 <?php elseif ($report):
     $stClass = match($report['status']) {
@@ -34,10 +58,12 @@
 
     <div class="two-col detail-grid">
         <div class="panel">
-            <h3>Informasi Tiket Laporan</h3>
+            <h3>Informasi Detail Laporan</h3>
             <dl>
-                <dt>Nomor Tiket</dt>
+                <dt>Kode Laporan</dt>
                 <dd><b class="code"><?= htmlspecialchars($report['code']) ?></b></dd>
+                <dt>Pelapor</dt>
+                <dd><?= htmlspecialchars(Controller::maskName($report['reporter'])) ?></dd>
                 <dt>Status Saat Ini</dt>
                 <dd><span class="status <?= $stClass ?>"><?= htmlspecialchars($report['status']) ?></span></dd>
                 <dt>Kategori</dt>
@@ -80,11 +106,16 @@
                     <div class="timeline-item">
                         <b><?= htmlspecialchars($h['status']) ?></b>
                         <p><?= htmlspecialchars($h['note'] ?? '') ?></p>
-                        <small><?= htmlspecialchars($h['name']) ?> · <?= date('d M Y H:i', strtotime($h['created_at'])) ?></small>
+                        <small><?= htmlspecialchars(($h['role'] ?? '') === 'masyarakat' ? Controller::maskName($h['name']) : $h['name']) ?> · <?= date('d M Y H:i', strtotime($h['created_at'])) ?></small>
                     </div>
                 <?php endforeach; ?>
             </div>
         </div>
     </div>
+<?php endif; ?>
+
+<?php if (!$isLoggedIn): ?>
+    </div>
+</div>
 <?php endif; ?>
 <?php require __DIR__ . '/../layouts/footer.php'; ?>

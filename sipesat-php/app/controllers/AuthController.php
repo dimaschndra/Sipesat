@@ -15,6 +15,10 @@ class AuthController extends Controller {
             $this->flash('Email atau kata sandi tidak sesuai.', 'error');
             $this->redirect('/login');
         }
+        if ((int)($user['is_active'] ?? 1) !== 1) {
+            $this->flash('Akun Anda sedang dinonaktifkan oleh Admin DLH Kota.', 'error');
+            $this->redirect('/login');
+        }
         session_regenerate_id(true);
         $_SESSION['user'] = [
             'id' => $user['id'],
@@ -25,43 +29,53 @@ class AuthController extends Controller {
         $this->redirect('/');
     }
 
-    public function switchRole(): void {
-        $role = $_POST['role'] ?? $_GET['role'] ?? 'masyarakat';
-        $userId = (int)($_POST['user_id'] ?? $_GET['user_id'] ?? 0);
+    public function register(): void {
+        if (!empty($_SESSION['user'])) {
+            $this->redirect('/');
+        }
+        $old = $_SESSION['old_reg'] ?? [];
+        unset($_SESSION['old_reg']);
+        $this->view('auth/register', ['title' => 'Daftar Akun Masyarakat', 'old' => $old]);
+    }
+
+    public function storeRegister(): void {
+        $name = trim($_POST['name'] ?? '');
+        $email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
+        $pass = $_POST['password'] ?? '';
+        $pass2 = $_POST['password_confirm'] ?? '';
+
+        $errors = [];
+        if ($name === '') $errors[] = 'Nama lengkap';
+        if (!$email) $errors[] = 'Email valid';
+        if (strlen($pass) < 6) $errors[] = 'Kata sandi minimal 6 karakter';
+        if ($pass !== $pass2) $errors[] = 'Konfirmasi kata sandi harus sama';
+
         $userModel = new User();
-
-        $user = null;
-        if ($userId > 0) {
-            $candidate = $userModel->findById($userId);
-            if ($candidate && $candidate['role'] === $role) {
-                $user = $candidate;
-            }
-        }
-        if (!$user && in_array($role, ['masyarakat', 'admin', 'petugas'], true)) {
-            $user = $userModel->findFirstByRole($role);
+        if ($email && $userModel->findByEmail($email)) {
+            $errors[] = 'Email sudah terdaftar';
         }
 
-        if ($user) {
-            $_SESSION['user'] = [
-                'id' => $user['id'],
-                'name' => $user['name'],
-                'email' => $user['email'],
-                'role' => $user['role'],
-            ];
-            $labels = [
-                'masyarakat' => 'Masyarakat / Publik',
-                'admin' => 'Admin DLH Kota',
-                'petugas' => 'Petugas Lapangan (' . $user['name'] . ')',
-            ];
-            $this->flash('Peran aktif diubah ke: ' . ($labels[$user['role']] ?? $user['role']), 'success');
+        if ($errors) {
+            $_SESSION['old_reg'] = ['name' => $name, 'email' => $_POST['email'] ?? ''];
+            $this->flash('Pendaftaran gagal: ' . implode(', ', $errors) . '.', 'error');
+            $this->redirect('/register');
         }
 
-        $this->redirect('/');
+        $id = $userModel->createCitizen($name, $email, $pass);
+        session_regenerate_id(true);
+        $_SESSION['user'] = [
+            'id' => $id,
+            'name' => $name,
+            'email' => $email,
+            'role' => 'masyarakat',
+        ];
+        $this->flash('Akun berhasil dibuat! Anda sekarang dapat membuat laporan sampah.', 'success');
+        $this->redirect('/laporan/tambah');
     }
 
     public function logout(): void {
         session_destroy();
-        header('Location: ' . BASE_URL . '/login');
+        header('Location: ' . BASE_URL . '/');
         exit;
     }
 }

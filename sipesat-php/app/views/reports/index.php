@@ -47,7 +47,7 @@
         <table>
             <thead>
                 <tr>
-                    <th>Nomor Tiket</th>
+                    <th>Kode Laporan</th>
                     <th>Pelapor</th>
                     <th>Judul &amp; Kecamatan</th>
                     <th>Kategori</th>
@@ -68,7 +68,7 @@
                 ?>
                     <tr>
                         <td class="code"><?= htmlspecialchars($r['code']) ?></td>
-                        <td><?= htmlspecialchars($r['reporter']) ?></td>
+                        <td><?= htmlspecialchars(Controller::maskName($r['reporter'])) ?></td>
                         <td>
                             <b><?= htmlspecialchars($r['title']) ?></b>
                             <small class="subline">Kec. <?= htmlspecialchars($r['district'] ?? '-') ?></small>

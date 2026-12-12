@@ -68,7 +68,7 @@
             </div>
             <div class="field full form-actions">
                 <a class="btn light" href="<?= BASE_URL ?>/laporan">Batal</a>
-                <button type="submit" class="btn primary">Kirim Laporan &amp; Buat Nomor Tiket →</button>
+                <button type="submit" class="btn primary">Kirim Laporan →</button>
             </div>
         </form>
     </div>

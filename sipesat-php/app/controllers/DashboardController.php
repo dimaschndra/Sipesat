@@ -1,22 +1,35 @@
 <?php
 class DashboardController extends Controller {
     public function index(): void {
-        $this->requireLogin();
-        $user = $_SESSION['user'];
         $m = new Report();
-        $reports = $m->all($user);
         $mapPoints = $m->allForMap();
+        $wg = new WasteGeneration();
+        $wasteRecords = $wg->all();
+        $wasteSummary = $wg->summaryByDistrict();
+        $wasteTotals = $wg->totals();
+
+        // Unauthenticated visitors see the Landing Page
+        if (empty($_SESSION['user'])) {
+            $publicStats = $m->stats(null);
+            $this->view('landing/index', [
+                'title' => 'Beranda · Sistem Informasi Pengelolaan Sampah Terpadu',
+                'stats' => $publicStats,
+                'mapPoints' => $mapPoints,
+                'wasteRecords' => $wasteRecords,
+                'wasteSummary' => $wasteSummary,
+                'wasteTotals' => $wasteTotals,
+            ]);
+            return;
+        }
+
+        $user = $_SESSION['user'];
+        $reports = $m->all($user);
         $stats = $m->stats($user);
 
         $pendingReports = [];
         if ($user['role'] === 'admin') {
             $pendingReports = $m->all($user, 'Menunggu Verifikasi');
         }
-
-        $wg = new WasteGeneration();
-        $wasteRecords = $wg->all();
-        $wasteSummary = $wg->summaryByDistrict();
-        $wasteTotals = $wg->totals();
 
         $this->view('dashboard/index', [
             'title' => 'Dashboard',

@@ -13,9 +13,9 @@ class Router {
             'GET /' => ['DashboardController', 'index'],
             'GET /login' => ['AuthController', 'login'],
             'POST /login' => ['AuthController', 'authenticate'],
+            'GET /register' => ['AuthController', 'register'],
+            'POST /register' => ['AuthController', 'storeRegister'],
             'GET /logout' => ['AuthController', 'logout'],
-            'POST /switch-role' => ['AuthController', 'switchRole'],
-            'GET /switch-role' => ['AuthController', 'switchRole'],
 
             'GET /laporan' => ['ReportController', 'index'],
             'GET /laporan/tambah' => ['ReportController', 'create'],
@@ -28,6 +28,11 @@ class Router {
             'GET /timbulan' => ['WasteController', 'index'],
             'POST /timbulan/simpan' => ['WasteController', 'store'],
             'GET /timbulan/export-csv' => ['WasteController', 'exportCsv'],
+
+            'GET /petugas' => ['OfficerController', 'index'],
+            'POST /petugas/simpan' => ['OfficerController', 'store'],
+            'POST /petugas/update' => ['OfficerController', 'update'],
+            'POST /petugas/toggle' => ['OfficerController', 'toggle'],
 
             'GET /uploads' => ['ReportController', 'serveUpload'],
         ];

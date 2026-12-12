@@ -19,10 +19,10 @@ $stClass = match($report['status']) {
     <div class="panel">
         <h3>Informasi Laporan</h3>
         <dl>
-            <dt>Nomor Tiket</dt>
+            <dt>Kode Laporan</dt>
             <dd><b class="code"><?= htmlspecialchars($report['code']) ?></b></dd>
             <dt>Pelapor</dt>
-            <dd><?= htmlspecialchars($report['reporter']) ?></dd>
+            <dd><?= htmlspecialchars(Controller::maskName($report['reporter'])) ?></dd>
             <dt>Kategori</dt>
             <dd><?= htmlspecialchars($report['category']) ?></dd>
             <dt>Kecamatan</dt>
@@ -68,7 +68,7 @@ $stClass = match($report['status']) {
                 <div class="timeline-item">
                     <b><?= htmlspecialchars($h['status']) ?></b>
                     <p><?= htmlspecialchars($h['note'] ?? '') ?></p>
-                    <small><?= htmlspecialchars($h['name']) ?> · <?= date('d M Y H:i', strtotime($h['created_at'])) ?></small>
+                    <small><?= htmlspecialchars(($h['role'] ?? '') === 'masyarakat' ? Controller::maskName($h['name']) : $h['name']) ?> · <?= date('d M Y H:i', strtotime($h['created_at'])) ?></small>
                 </div>
             <?php endforeach; ?>
         </div>

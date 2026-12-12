@@ -10,6 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const statusColors = {
             'Selesai': '#239b56',
             'Diproses / Petugas Ditugaskan': '#2874a6',
+            'Ditugaskan': '#2874a6',
+            'Dalam Penanganan': '#2874a6',
             'Menunggu Verifikasi': '#e09a26',
             'Ditolak': '#c0392b'
         };
@@ -28,31 +30,57 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const points = window.reportPoints || [];
-        const bounds = [];
-        points.forEach(r => {
-            if (r.latitude !== null && r.longitude !== null) {
-                const lat = parseFloat(r.latitude);
-                const lng = parseFloat(r.longitude);
-                if (isNaN(lat) || isNaN(lng)) return;
-                const color = statusColors[r.status] || '#e09a26';
-                const marker = L.marker([lat, lng], { icon: createPinIcon(color) }).addTo(map);
-                const districtInfo = r.district ? `Kec. ${escapeHtml(r.district)}` : '';
-                const officerInfo = r.officer ? `<br>Petugas: ${escapeHtml(r.officer)}` : '';
-                marker.bindPopup(
-                    `<div style="font-size:12px;line-height:1.45">
-                        <b>${escapeHtml(r.code)}</b><br>
-                        ${escapeHtml(r.title)}<br>
-                        <small>${districtInfo}</small><br>
-                        Status: <b style="color:${color}">${escapeHtml(r.status)}</b>
-                        ${officerInfo}
-                    </div>`
-                );
-                bounds.push([lat, lng]);
+        const markerLayer = L.layerGroup().addTo(map);
+
+        function renderMapMarkers(filterStatus) {
+            markerLayer.clearLayers();
+            const bounds = [];
+            points.forEach(r => {
+                if (filterStatus && filterStatus !== 'ALL') {
+                    if (filterStatus === 'DIPROSES') {
+                        if (!['Diproses / Petugas Ditugaskan', 'Ditugaskan', 'Dalam Penanganan'].includes(r.status)) return;
+                    } else if (r.status !== filterStatus) {
+                        return;
+                    }
+                }
+                if (r.latitude !== null && r.longitude !== null) {
+                    const lat = parseFloat(r.latitude);
+                    const lng = parseFloat(r.longitude);
+                    if (isNaN(lat) || isNaN(lng)) return;
+                    const color = statusColors[r.status] || '#e09a26';
+                    const marker = L.marker([lat, lng], { icon: createPinIcon(color) }).addTo(markerLayer);
+                    const districtInfo = r.district ? `Kec. ${escapeHtml(r.district)}` : (r.address ? escapeHtml(r.address) : 'Bandar Lampung');
+                    const officerInfo = r.officer ? `<br>Petugas: ${escapeHtml(r.officer)}` : '';
+                    const approxNote = r.is_approx_coord ? '<br><small style="color:#888">(Koordinat perkiraan kota)</small>' : '';
+                    marker.bindPopup(
+                        `<div style="font-size:13px;line-height:1.5;min-width:190px">
+                            <b>${escapeHtml(r.code)}</b><br>
+                            ${escapeHtml(r.title)}<br>
+                            <small>${districtInfo}</small><br>
+                            Status: <b style="color:${color}">${escapeHtml(r.status)}</b>
+                            ${officerInfo}${approxNote}
+                            <div style="margin-top:6px;padding-top:6px;border-top:1px solid #eee">
+                                <a href="/cek-status?code=${encodeURIComponent(r.code)}" style="color:#0b4631;font-weight:600;text-decoration:none;">Pantau Progres →</a>
+                            </div>
+                        </div>`
+                    );
+                    bounds.push([lat, lng]);
+                }
+            });
+            if (bounds.length > 0) {
+                map.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
             }
-        });
-        if (bounds.length > 0) {
-            map.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
         }
+
+        renderMapMarkers('ALL');
+
+        document.querySelectorAll('.map-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.map-filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderMapMarkers(btn.getAttribute('data-status'));
+            });
+        });
     }
 
     // 2. Interactive Coordinate Picker on Buat Laporan page
@@ -196,6 +224,23 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // 6. Smooth Menu Navigation Transition
+    const contentEl = document.querySelector('.main .content');
+    if (contentEl) {
+        document.querySelectorAll('.sidebar-nav a.nav-item').forEach(link => {
+            link.addEventListener('click', (e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                const href = link.getAttribute('href');
+                if (!href || href.startsWith('#')) return;
+                e.preventDefault();
+                contentEl.classList.add('is-leaving');
+                setTimeout(() => {
+                    window.location.href = href;
+                }, 110);
+            });
+        });
+    }
 });
 
 function escapeHtml(s) {

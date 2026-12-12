@@ -16,13 +16,13 @@
             <?php elseif ($user['role'] === 'petugas'): ?>
                 Daftar tugas penanganan sampah berstatus <b>Diproses / Petugas Ditugaskan</b> yang ditugaskan kepada Anda.
             <?php else: ?>
-                Laporkan timbunan sampah, lacak status tiket secara real-time, dan pantau data timbulan terstandar kota.
+                Laporkan timbunan sampah, lacak progres penanganan secara real-time, dan pantau data timbulan terstandar kota.
             <?php endif; ?>
         </p>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
         <?php if ($user['role'] === 'masyarakat'): ?>
-            <a class="btn light" href="<?= BASE_URL ?>/cek-status">⌕ Cek Status Tiket</a>
+            <a class="btn light" href="<?= BASE_URL ?>/cek-status">⌕ Lacak Progres Laporan</a>
             <a class="btn primary" href="<?= BASE_URL ?>/laporan/tambah">＋ Buat Laporan</a>
         <?php elseif ($user['role'] === 'admin'): ?>
             <a class="btn primary" href="<?= BASE_URL ?>/timbulan">＋ Input Data Timbulan</a>
@@ -70,6 +70,13 @@
             <span class="legend-item"><span class="legend-dot" style="background:#c0392b"></span>Ditolak</span>
         </div>
     </div>
+    <div class="filter-tabs" style="margin-bottom:14px">
+        <button type="button" class="filter-tab map-filter-btn active" data-status="ALL">Semua Titik (<?= count($mapPoints) ?>)</button>
+        <button type="button" class="filter-tab map-filter-btn" data-status="Menunggu Verifikasi">Menunggu Verifikasi</button>
+        <button type="button" class="filter-tab map-filter-btn" data-status="DIPROSES">Diproses / Ditugaskan</button>
+        <button type="button" class="filter-tab map-filter-btn" data-status="Selesai">Selesai</button>
+        <button type="button" class="filter-tab map-filter-btn" data-status="Ditolak">Ditolak</button>
+    </div>
     <div id="map" class="map"></div>
 </div>
 
@@ -101,7 +108,7 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Nomor Tiket</th>
+                        <th>Kode Laporan</th>
                         <th>Pelapor</th>
                         <th>Judul &amp; Kecamatan</th>
                         <th>Kategori</th>
@@ -117,7 +124,7 @@
                     <?php foreach ($pendingReports as $r): ?>
                         <tr>
                             <td class="code"><?= htmlspecialchars($r['code']) ?></td>
-                            <td><?= htmlspecialchars($r['reporter']) ?></td>
+                            <td><?= htmlspecialchars(Controller::maskName($r['reporter'])) ?></td>
                             <td>
                                 <b><?= htmlspecialchars($r['title']) ?></b>
                                 <small class="subline">Kec. <?= htmlspecialchars($r['district'] ?? '-') ?></small>
@@ -171,7 +178,7 @@
                         <td class="code"><?= htmlspecialchars($r['code']) ?></td>
                         <td>
                             <b><?= htmlspecialchars($r['title']) ?></b>
-                            <small class="subline">Kec. <?= htmlspecialchars($r['district'] ?? '-') ?> · <?= htmlspecialchars($r['reporter']) ?></small>
+                            <small class="subline">Kec. <?= htmlspecialchars($r['district'] ?? '-') ?> · <?= htmlspecialchars(Controller::maskName($r['reporter'])) ?></small>
                         </td>
                         <td><?= htmlspecialchars($r['category']) ?></td>
                         <td><?= htmlspecialchars($r['officer'] ?? '-') ?></td>

@@ -66,13 +66,20 @@ class Report {
     }
 
     public function allForMap(): array {
-        $sql = "SELECT r.id, r.code, r.title, r.district, r.address, r.latitude, r.longitude, r.status, r.completed_at, c.name AS category, p.name AS officer
+        $sql = "SELECT r.id, r.code, r.title, r.district, r.address, r.latitude, r.longitude, r.status, r.completed_at, r.created_at, c.name AS category, p.name AS officer
                 FROM reports r
                 JOIN categories c ON c.id = r.category_id
                 LEFT JOIN users p ON p.id = r.assigned_to
-                WHERE r.latitude IS NOT NULL AND r.longitude IS NOT NULL
                 ORDER BY r.created_at DESC";
-        return $this->db->query($sql)->fetchAll();
+        $rows = $this->db->query($sql)->fetchAll();
+        foreach ($rows as &$row) {
+            if ($row['latitude'] === null || $row['longitude'] === null || $row['latitude'] === '' || $row['longitude'] === '') {
+                $row['latitude'] = -5.3971;
+                $row['longitude'] = 105.2668;
+                $row['is_approx_coord'] = true;
+            }
+        }
+        return $rows;
     }
 
     public function find(int $id): ?array {

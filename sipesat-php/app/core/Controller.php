@@ -16,17 +16,8 @@ class Controller {
 
     protected function requireLogin(): void {
         if (empty($_SESSION['user'])) {
-            $u = (new User())->findFirstByRole('masyarakat');
-            if ($u) {
-                $_SESSION['user'] = [
-                    'id' => $u['id'],
-                    'name' => $u['name'],
-                    'email' => $u['email'],
-                    'role' => $u['role'],
-                ];
-            } else {
-                $this->redirect('/login');
-            }
+            $this->flash('Silakan masuk terlebih dahulu untuk membuat atau mengelola laporan (mencegah laporan palsu).', 'warning');
+            $this->redirect('/login');
         }
     }
 
@@ -37,5 +28,26 @@ class Controller {
             $this->view('errors/403');
             exit;
         }
+    }
+
+    public static function maskName(?string $name): string {
+        $name = trim((string)$name);
+        if ($name === '') {
+            return '-';
+        }
+        $words = preg_split('/\s+/', $name) ?: [$name];
+        $masked = [];
+        foreach ($words as $w) {
+            $len = mb_strlen($w, 'UTF-8');
+            if ($len <= 1) {
+                $masked[] = '*';
+            } elseif ($len <= 3) {
+                $masked[] = mb_substr($w, 0, 1, 'UTF-8') . str_repeat('*', $len - 1);
+            } else {
+                $visible = $len >= 6 ? 3 : 2;
+                $masked[] = mb_substr($w, 0, $visible, 'UTF-8') . str_repeat('*', $len - $visible);
+            }
+        }
+        return implode(' ', $masked);
     }
 }
