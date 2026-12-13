@@ -1,8 +1,9 @@
 <?php
 define('APP_NAME', 'SIPESAT');
 define('BASE_URL', '');
-define('DB_PATH', __DIR__ . '/../database/sipesat.sqlite');
-define('UPLOAD_PATH', __DIR__ . '/../storage/uploads/');
+$isServerless = (bool)(getenv('VERCEL') || getenv('VERCEL_ENV') || !is_writable(__DIR__ . '/../database'));
+define('DB_PATH', $isServerless ? sys_get_temp_dir() . '/sipesat.sqlite' : __DIR__ . '/../database/sipesat.sqlite');
+define('UPLOAD_PATH', $isServerless ? sys_get_temp_dir() . '/sipesat_uploads/' : __DIR__ . '/../storage/uploads/');
 define('MAX_UPLOAD_SIZE', 3 * 1024 * 1024);
 
 define('BANDAR_LAMPUNG_DISTRICTS', [
