@@ -1,13 +1,13 @@
 <?php
 class Router {
     public function dispatch(): void {
-        $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
-        $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
-        if ($base && str_starts_with($path, $base)) {
+        $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        $base = rtrim(BASE_URL, '/');
+        if ($base !== '' && str_starts_with($path, $base)) {
             $path = substr($path, strlen($base));
         }
         $path = '/' . trim($path, '/');
-        $method = $_SERVER['REQUEST_METHOD'];
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
         $routes = [
             'GET /' => ['DashboardController', 'index'],
