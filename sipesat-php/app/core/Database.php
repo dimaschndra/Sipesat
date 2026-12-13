@@ -1,24 +1,135 @@
 <?php
 class Database {
     private static ?PDO $pdo = null;
+    private static string $driver = 'sqlite';
+
+    public static function isPgsql(): bool {
+        return self::$driver === 'pgsql';
+    }
+
+    public static function lastInsertId(string $table): int {
+        $db = self::connect();
+        if (self::isPgsql()) {
+            return (int)$db->lastInsertId($table . '_id_seq');
+        }
+        return (int)$db->lastInsertId();
+    }
 
     public static function connect(): PDO {
         if (!self::$pdo) {
-            $dir = dirname(DB_PATH);
-            if (!is_dir($dir)) {
-                mkdir($dir, 0775, true);
+            $pgUrl = getenv('DATABASE_URL') ?: getenv('POSTGRES_URL') ?: ($_ENV['DATABASE_URL'] ?? $_ENV['POSTGRES_URL'] ?? '');
+            if ($pgUrl !== '') {
+                self::$driver = 'pgsql';
+                $parts = parse_url($pgUrl);
+                $host = $parts['host'] ?? 'localhost';
+                $port = $parts['port'] ?? 5432;
+                $dbname = ltrim($parts['path'] ?? '/neondb', '/');
+                $user = urldecode($parts['user'] ?? '');
+                $pass = urldecode($parts['pass'] ?? '');
+                parse_str($parts['query'] ?? '', $query);
+                $sslmode = $query['sslmode'] ?? 'require';
+                $dsn = "pgsql:host={$host};port={$port};dbname={$dbname};sslmode={$sslmode}";
+                self::$pdo = new PDO($dsn, $user, $pass, [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                ]);
+                self::migratePgsql(self::$pdo);
+            } else {
+                self::$driver = 'sqlite';
+                $dir = dirname(DB_PATH);
+                if (!is_dir($dir)) {
+                    mkdir($dir, 0775, true);
+                }
+                self::$pdo = new PDO('sqlite:' . DB_PATH, null, null, [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                ]);
+                self::$pdo->exec('PRAGMA foreign_keys = ON');
+                self::migrateSqlite(self::$pdo);
             }
-            self::$pdo = new PDO('sqlite:' . DB_PATH, null, null, [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            ]);
-            self::$pdo->exec('PRAGMA foreign_keys = ON');
-            self::migrate(self::$pdo);
         }
         return self::$pdo;
     }
 
-    private static function migrate(PDO $db): void {
+    private static function migratePgsql(PDO $db): void {
+        $db->exec("
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password TEXT NOT NULL,
+                role TEXT NOT NULL CHECK(role IN ('admin','petugas','masyarakat')),
+                is_active INTEGER NOT NULL DEFAULT 1,
+                phone TEXT,
+                vehicle_info TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS categories (
+                id SERIAL PRIMARY KEY,
+                name TEXT NOT NULL UNIQUE
+            );
+            CREATE TABLE IF NOT EXISTS reports (
+                id SERIAL PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                user_id INTEGER NOT NULL REFERENCES users(id),
+                category_id INTEGER NOT NULL REFERENCES categories(id),
+                title TEXT NOT NULL,
+                description TEXT NOT NULL,
+                district TEXT,
+                address TEXT NOT NULL,
+                latitude DOUBLE PRECISION,
+                longitude DOUBLE PRECISION,
+                photo TEXT,
+                status TEXT NOT NULL DEFAULT 'Menunggu Verifikasi',
+                assigned_to INTEGER REFERENCES users(id),
+                admin_note TEXT,
+                handled_volume DOUBLE PRECISION,
+                handled_unit TEXT,
+                completion_photo TEXT,
+                completed_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS progress_updates (
+                id SERIAL PRIMARY KEY,
+                report_id INTEGER NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
+                user_id INTEGER NOT NULL REFERENCES users(id),
+                status TEXT NOT NULL,
+                note TEXT,
+                photo TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS waste_generations (
+                id SERIAL PRIMARY KEY,
+                report_date TEXT NOT NULL,
+                district TEXT NOT NULL,
+                source TEXT NOT NULL,
+                generation_ton DOUBLE PRECISION NOT NULL,
+                handled_ton DOUBLE PRECISION NOT NULL,
+                indicator_note TEXT,
+                created_by INTEGER NOT NULL REFERENCES users(id),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS app_sessions (
+                id TEXT PRIMARY KEY,
+                data TEXT NOT NULL,
+                updated_at BIGINT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS media_files (
+                filename TEXT PRIMARY KEY,
+                mime TEXT NOT NULL,
+                data TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        ");
+
+        self::seedUsers($db);
+        self::seedCategories($db);
+        self::seedReports($db);
+        self::seedWasteGenerations($db);
+    }
+
+    private static function migrateSqlite(PDO $db): void {
         $db->exec("
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -82,6 +193,17 @@ class Database {
                 created_by INTEGER NOT NULL,
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY(created_by) REFERENCES users(id)
+            );
+            CREATE TABLE IF NOT EXISTS app_sessions (
+                id TEXT PRIMARY KEY,
+                data TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS media_files (
+                filename TEXT PRIMARY KEY,
+                mime TEXT NOT NULL,
+                data TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
             );
         ");
 
@@ -372,11 +494,18 @@ class Database {
                 $r['completed_at'] ?? $r['created_at'],
                 $r['completed_at'],
             ]);
-            $repId = (int)$db->lastInsertId();
+            $repId = self::lastInsertIdFrom($db, 'reports');
             foreach ($r['history'] as $h) {
                 $insHist->execute([$repId, $h[0], $h[1], $h[2], date('Y-m-d H:i:s', strtotime($h[3]))]);
             }
         }
+    }
+
+    private static function lastInsertIdFrom(PDO $db, string $table): int {
+        if (self::$driver === 'pgsql') {
+            return (int)$db->lastInsertId($table . '_id_seq');
+        }
+        return (int)$db->lastInsertId();
     }
 
     private static function seedWasteGenerations(PDO $db): void {

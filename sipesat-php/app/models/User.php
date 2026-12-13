@@ -81,7 +81,7 @@ class User {
             $d['phone'] ?? '',
             $d['vehicle_info'] ?? '',
         ]);
-        return (int)$this->db->lastInsertId();
+        return Database::lastInsertId('users');
     }
 
     public function updateOfficer(int $id, array $d): void {
@@ -121,6 +121,6 @@ class User {
             "INSERT INTO users(name, email, password, role, is_active) VALUES(?, ?, ?, 'masyarakat', 1)"
         );
         $s->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
-        return (int)$this->db->lastInsertId();
+        return Database::lastInsertId('users');
     }
 }

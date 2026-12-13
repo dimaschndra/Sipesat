@@ -125,7 +125,7 @@ class Report {
             $d['longitude'],
             $d['photo'],
         ]);
-        $id = (int)$this->db->lastInsertId();
+        $id = Database::lastInsertId('reports');
         $this->history($id, $d['user_id'], 'Menunggu Verifikasi', 'Laporan dikirim oleh masyarakat (Kec. ' . $d['district'] . ')');
         return $id;
     }

@@ -203,15 +203,34 @@ class ReportController extends Controller {
 
     public function serveUpload(): void {
         $file = basename($_GET['file'] ?? '');
-        if ($file === '' || !is_file(UPLOAD_PATH . $file)) {
+        if ($file === '') {
             http_response_code(404);
             exit('File not found');
         }
         $path = UPLOAD_PATH . $file;
-        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path) ?: 'application/octet-stream';
-        header('Content-Type: ' . $mime);
-        header('Content-Length: ' . filesize($path));
-        readfile($path);
+        if (is_file($path)) {
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path) ?: 'application/octet-stream';
+            header('Content-Type: ' . $mime);
+            header('Content-Length: ' . filesize($path));
+            readfile($path);
+            exit;
+        }
+        $db = Database::connect();
+        $s = $db->prepare('SELECT mime, data FROM media_files WHERE filename = ?');
+        $s->execute([$file]);
+        $row = $s->fetch();
+        if (!$row) {
+            http_response_code(404);
+            exit('File not found');
+        }
+        $bin = base64_decode($row['data'], true);
+        if ($bin === false) {
+            http_response_code(404);
+            exit('File not found');
+        }
+        header('Content-Type: ' . $row['mime']);
+        header('Content-Length: ' . strlen($bin));
+        echo $bin;
         exit;
     }
 
@@ -231,11 +250,20 @@ class ReportController extends Controller {
         if (!$ext) {
             throw new RuntimeException('Format foto harus JPG, PNG, atau WEBP.');
         }
-        if (!is_dir(UPLOAD_PATH)) {
-            mkdir(UPLOAD_PATH, 0775, true);
-        }
         $name = bin2hex(random_bytes(12)) . '.' . $ext;
-        move_uploaded_file($f['tmp_name'], UPLOAD_PATH . $name);
+        $raw = file_get_contents($f['tmp_name']);
+        if ($raw === false) {
+            throw new RuntimeException('Gagal membaca file yang diunggah.');
+        }
+        $db = Database::connect();
+        $ins = $db->prepare('INSERT INTO media_files(filename, mime, data) VALUES(?, ?, ?)');
+        $ins->execute([$name, $mime, base64_encode($raw)]);
+        if (!is_dir(UPLOAD_PATH)) {
+            @mkdir(UPLOAD_PATH, 0775, true);
+        }
+        if (is_dir(UPLOAD_PATH) && is_writable(UPLOAD_PATH)) {
+            @file_put_contents(UPLOAD_PATH . $name, $raw);
+        }
         return $name;
     }
 }

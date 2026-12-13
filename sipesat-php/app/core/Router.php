@@ -39,6 +39,19 @@ class Router {
 
         $key = "$method $path";
         if (!isset($routes[$key])) {
+            $getFallbacks = [
+                '/timbulan/simpan' => '/timbulan',
+                '/laporan/simpan' => '/laporan/tambah',
+                '/laporan/verifikasi' => '/laporan',
+                '/laporan/progres' => '/laporan',
+                '/petugas/simpan' => '/petugas',
+                '/petugas/update' => '/petugas',
+                '/petugas/toggle' => '/petugas',
+            ];
+            if ($method === 'GET' && isset($getFallbacks[$path])) {
+                header('Location: ' . BASE_URL . $getFallbacks[$path]);
+                exit;
+            }
             http_response_code(404);
             require __DIR__ . '/../views/errors/404.php';
             return;

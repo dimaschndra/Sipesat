@@ -29,30 +29,39 @@ class WasteGeneration {
             $d['indicator_note'],
             $d['created_by'],
         ]);
-        return (int)$this->db->lastInsertId();
+        return Database::lastInsertId('waste_generations');
     }
 
     public function summaryByDistrict(): array {
-        return $this->db->query(
+        $rows = $this->db->query(
             "SELECT district,
-                    ROUND(SUM(generation_ton), 2) AS total_generation,
-                    ROUND(SUM(handled_ton), 2) AS total_handled
+                    SUM(generation_ton) AS total_generation,
+                    SUM(handled_ton) AS total_handled
              FROM waste_generations
              GROUP BY district
              ORDER BY total_generation DESC"
         )->fetchAll();
+        foreach ($rows as &$r) {
+            $r['total_generation'] = round((float)$r['total_generation'], 2);
+            $r['total_handled'] = round((float)$r['total_handled'], 2);
+        }
+        return $rows;
     }
 
     public function totals(): array {
         $row = $this->db->query(
             "SELECT COUNT(*) AS count_records,
-                    ROUND(COALESCE(SUM(generation_ton), 0), 2) AS total_generation,
-                    ROUND(COALESCE(SUM(handled_ton), 0), 2) AS total_handled
+                    COALESCE(SUM(generation_ton), 0) AS total_generation,
+                    COALESCE(SUM(handled_ton), 0) AS total_handled
              FROM waste_generations"
         )->fetch();
-        $gen = (float)$row['total_generation'];
-        $han = (float)$row['total_handled'];
-        $row['handled_pct'] = $gen > 0 ? round(($han / $gen) * 100, 1) : 0.0;
-        return $row;
+        $gen = round((float)$row['total_generation'], 2);
+        $han = round((float)$row['total_handled'], 2);
+        return [
+            'count_records' => (int)$row['count_records'],
+            'total_generation' => $gen,
+            'total_handled' => $han,
+            'handled_pct' => $gen > 0 ? round(($han / $gen) * 100, 1) : 0.0,
+        ];
     }
 }
